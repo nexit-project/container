@@ -111,8 +111,13 @@ ifneq ($(strip $(LOG_ROOT)),)
 	GLOBAL_EVENT_STREAM_OPTS += --event-stream-output-path "$(strip $(LOG_ROOT))/integration-global.json" --event-stream-version 6.3
 endif
 
+ifneq ($(filter Darwin,$(HOST_OS)),)
 MACOS_VERSION := $(shell sw_vers -productVersion)
 MACOS_MAJOR := $(shell echo $(MACOS_VERSION) | cut -d. -f1)
+else
+MACOS_VERSION :=
+MACOS_MAJOR :=
+endif
 
 SUDO ?= sudo
 .DEFAULT_GOAL := all
