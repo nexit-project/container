@@ -104,8 +104,9 @@ interface but return an unsupported-host error.
 Run the native build from FreeBSD:
 
 ```sh
-make freebsd-build
-sudo make freebsd-install
+pkg install gmake
+gmake freebsd-build
+sudo gmake freebsd-install
 container-freebsd status test-vm
 ```
 

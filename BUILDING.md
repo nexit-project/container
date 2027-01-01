@@ -5,10 +5,14 @@
 On FreeBSD with a Swift toolchain and bhyve enabled:
 
 ```sh
-make freebsd-build
-sudo make freebsd-install
+pkg install gmake
+gmake freebsd-build
+sudo gmake freebsd-install
 container-freebsd status test-vm
 ```
+
+The project Makefile requires GNU Make. Do not use the FreeBSD system `make`
+command for these targets.
 
 The FreeBSD target builds only `container-freebsd`, the host-level bhyve bridge.
 It does not build or replace the macOS Virtualization.framework services.
@@ -16,8 +20,8 @@ It does not build or replace the macOS Virtualization.framework services.
 Override the installation prefix or command if needed:
 
 ```sh
-make FREEBSD_PREFIX=/opt/container freebsd-install
-make SWIFT=/usr/local/swift/usr/bin/swift freebsd-build
+gmake FREEBSD_PREFIX=/opt/container freebsd-install
+gmake SWIFT=/usr/local/swift/usr/bin/swift freebsd-build
 ```
 
 To build the `container` project, you need:
