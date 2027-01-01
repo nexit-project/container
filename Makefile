@@ -146,6 +146,8 @@ freebsd-runtime-check: freebsd-check
 .PHONY: freebsd-build
 freebsd-build: freebsd-check
 	@echo Building FreeBSD bhyve binaries...
+	@"$(SWIFT)" package resolve
+	@sh scripts/patch-containerization-freebsd.sh
 	@"$(SWIFT)" build -c $(BUILD_CONFIGURATION) --product container-freebsd $(SWIFT_CONFIGURATION)
 
 .PHONY: freebsd-install
