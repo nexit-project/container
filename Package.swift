@@ -27,8 +27,8 @@ let scVersion = "0.60.1"
 
 let package = Package(
     name: "container",
-    platforms: [.macOS("15")],
     products: [
+        .executable(name: "container-freebsd", targets: ["ContainerFreeBSD"]),
         .library(name: "ContainerCommands", targets: ["ContainerCommands"]),
         .library(name: "ContainerBuild", targets: ["ContainerBuild"]),
         .library(name: "ContainerAPIService", targets: ["ContainerAPIService"]),
@@ -74,6 +74,13 @@ let package = Package(
         .package(url: "https://github.com/jpsim/Yams.git", from: "6.2.1"),
     ],
     targets: [
+        .executableTarget(
+            name: "ContainerFreeBSD",
+            dependencies: [
+                "ContainerOS",
+            ],
+            path: "Sources/ContainerFreeBSD"
+        ),
         .executableTarget(
             name: "container",
             dependencies: [
@@ -666,6 +673,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Containerization", package: "containerization"),
                 .product(name: "ContainerizationOS", package: "containerization"),
+                "CBhyve",
             ],
             path: "Sources/ContainerOS"
         ),
@@ -738,6 +746,11 @@ let package = Package(
                 .define("RELEASE_VERSION", to: "\"\(releaseVersion)\""),
                 .define("BUILDER_SHIM_VERSION", to: "\"\(builderShimVersion)\""),
             ],
+        ),
+        .target(
+            name: "CBhyve",
+            dependencies: [],
+            publicHeadersPath: "include"
         ),
         .target(
             name: "CAuditToken",

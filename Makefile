@@ -38,7 +38,12 @@ export RELEASE_VERSION ?= $(shell git describe --tags --always)
 export GIT_COMMIT := $(shell git rev-parse HEAD)
 
 # Commonly used locations
-SWIFT := "/usr/bin/swift"
+HOST_OS := $(shell uname -s)
+ifeq ($(HOST_OS),FreeBSD)
+SWIFT ?= $(shell command -v swift 2>/dev/null || echo /usr/local/swift/usr/bin/swift)
+else
+SWIFT ?= "/usr/bin/swift"
+endif
 # Shared swift build invocation; callers append --build-tests / --product / etc.
 SWIFT_BUILD = $(SWIFT) build -c $(BUILD_CONFIGURATION) $(SWIFT_CONFIGURATION)
 DEST_DIR ?= /usr/local/
@@ -112,10 +117,52 @@ MACOS_MAJOR := $(shell echo $(MACOS_VERSION) | cut -d. -f1)
 SUDO ?= sudo
 .DEFAULT_GOAL := all
 
+FREEBSD ?= $(filter FreeBSD,$(HOST_OS))
+FREEBSD_PREFIX ?= /usr/local
+FREEBSD_DESTDIR ?=
+FREEBSD_BIN_DIR ?= $(FREEBSD_DESTDIR)$(FREEBSD_PREFIX)/bin
+
+.PHONY: freebsd-check
+freebsd-check:
+	@if [ "$(HOST_OS)" != "FreeBSD" ]; then \
+		echo "freebsd-build and freebsd-install must run on FreeBSD" >&2; \
+		exit 2; \
+	fi
+	@command -v "$(SWIFT)" >/dev/null 2>&1 || { echo "Swift compiler not found: $(SWIFT)" >&2; exit 2; }
+	@if [ ! -e /dev/vmm ] && [ ! -d /dev/vmm ]; then \
+		echo "/dev/vmm is missing; load vmm.ko and enable bhyve" >&2; \
+		exit 2; \
+	fi
+	@command -v bhyve >/dev/null 2>&1 || { echo "bhyve is missing" >&2; exit 2; }
+
+.PHONY: freebsd-build
+freebsd-build: freebsd-check
+	@echo Building FreeBSD bhyve binaries...
+	@"$(SWIFT)" build -c $(BUILD_CONFIGURATION) --product container-freebsd $(SWIFT_CONFIGURATION)
+
+.PHONY: freebsd-install
+freebsd-install: freebsd-build
+	@mkdir -p "$(FREEBSD_BIN_DIR)"
+	@$(SUDO) install -m 0755 "$(BUILD_BIN_DIR)/container-freebsd" "$(FREEBSD_BIN_DIR)/container-freebsd"
+	@echo "Installed $(FREEBSD_BIN_DIR)/container-freebsd"
+
 include Protobuf.Makefile
 
 .PHONY: verify
 verify: all test integration
+
+.PHONY: sync-apple-check
+sync-apple-check:
+	@scripts/sync-apple.sh --check
+
+.PHONY: sync-apple
+sync-apple:
+	@scripts/sync-apple.sh
+
+.PHONY: sync-apple-release
+sync-apple-release:
+	@test -n "$(APPLE_REF)" || (echo "APPLE_REF is required, for example APPLE_REF=0.7.0" >&2; exit 2)
+	@APPLE_REF="$(APPLE_REF)" scripts/sync-apple.sh
 
 .PHONY: all
 all: container

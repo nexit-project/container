@@ -1,0 +1,25 @@
+name: FreeBSD upstream compatibility
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  check-upstream:
+    name: Check Apple upstream
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout FreeBSD branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check upstream compatibility
+        env:
+          APPLE_REF: ${{ vars.APPLE_REF || 'main' }}
+        run: |
+          scripts/sync-apple.sh --check
