@@ -16,6 +16,8 @@ command for these targets.
 
 The FreeBSD target builds only `container-freebsd`, the host-level bhyve bridge.
 It does not build or replace the macOS Virtualization.framework services.
+The build checks for FreeBSD and Swift only. Loading `vmm.ko` and starting bhyve
+are required only when running the resulting binary.
 
 Override the installation prefix or command if needed:
 

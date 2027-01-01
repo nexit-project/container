@@ -134,6 +134,9 @@ freebsd-check:
 		exit 2; \
 	fi
 	@command -v "$(SWIFT)" >/dev/null 2>&1 || { echo "Swift compiler not found: $(SWIFT)" >&2; exit 2; }
+
+.PHONY: freebsd-runtime-check
+freebsd-runtime-check: freebsd-check
 	@if [ ! -e /dev/vmm ] && [ ! -d /dev/vmm ]; then \
 		echo "/dev/vmm is missing; load vmm.ko and enable bhyve" >&2; \
 		exit 2; \
