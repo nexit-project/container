@@ -14,7 +14,8 @@ VSOCK_HEADER="${CHECKOUT_DIR}/Sources/CShim/include/vsock.h"
 VSOCK_C="${CHECKOUT_DIR}/Sources/CShim/vsock.c"
 
 if [ -f "${VSOCK_HEADER}" ] && [ -f "${VSOCK_C}" ]; then
-	awk '
+	if ! grep -q '#elif defined(__linux__)' "${VSOCK_HEADER}"; then
+		awk '
 		/^#else$/ {
 			getline line1
 			getline line2
@@ -47,8 +48,9 @@ if [ -f "${VSOCK_HEADER}" ] && [ -f "${VSOCK_C}" ]; then
 			next
 		}
 		{ print }
-	' "${VSOCK_HEADER}" > "${VSOCK_HEADER}.tmp"
-	mv "${VSOCK_HEADER}.tmp" "${VSOCK_HEADER}"
+		' "${VSOCK_HEADER}" > "${VSOCK_HEADER}.tmp"
+		mv "${VSOCK_HEADER}.tmp" "${VSOCK_HEADER}"
+	fi
 
 	awk '
 		/^const unsigned long VsockLocalCIDIoctl = IOCTL_VM_SOCKETS_GET_LOCAL_CID;$/ {
@@ -62,4 +64,22 @@ if [ -f "${VSOCK_HEADER}" ] && [ -f "${VSOCK_C}" ]; then
 		{ print }
 	' "${VSOCK_C}" > "${VSOCK_C}.tmp"
 	mv "${VSOCK_C}.tmp" "${VSOCK_C}"
+fi
+
+NIO_SSL_DIR="${ROOT_DIR}/.build/checkouts/swift-nio-ssl"
+NIO_SSL_FILE="${NIO_SSL_DIR}/Sources/CNIOBoringSSL/ssl/ssl_lib.cc"
+
+if [ -f "${NIO_SSL_FILE}" ] && ! grep -q 'CNIOBORINGSSL_FREEBSD_SYS_TIME' "${NIO_SSL_FILE}"; then
+	awk '
+		/^#include <CNIOBoringSSL_ssl.h>/ {
+			print
+			print "#if defined(__FreeBSD__)"
+			print "#include <sys/time.h>"
+			print "// CNIOBORINGSSL_FREEBSD_SYS_TIME"
+			print "#endif"
+			next
+		}
+		{ print }
+	' "${NIO_SSL_FILE}" > "${NIO_SSL_FILE}.tmp"
+	mv "${NIO_SSL_FILE}.tmp" "${NIO_SSL_FILE}"
 fi
